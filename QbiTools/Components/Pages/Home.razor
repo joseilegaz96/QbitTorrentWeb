@@ -1,0 +1,126 @@
+﻿@page "/"
+@using System.Diagnostics
+@using QbiTools.Components.DTO
+@using System
+@using System.IO
+
+@inject FileCheck FileCheck
+@inject QbitTorrent QbitTorrent
+@inject NavigationManager Nav
+
+
+
+@rendermode InteractiveServer
+
+<PageTitle>QbitTools</PageTitle>
+
+<div class="app-container">
+    <div class="header">
+        <img src="Resources/qbitorrent.svg" class="logo">
+        <h2>QbitTools</h2>
+    </div>
+    
+    <div class="size-box">
+        <div class="size-header">
+            <span class="icon">💽</span>
+            <span>Datos D:\</span>
+        </div>
+
+        <p>Espacio Total: @getFreeSizeDisk().Item1.ToString().Substring(0,1),@getFreeSizeDisk().Item1.ToString().Substring(1,1) Tb</p>
+        
+        
+        @if (getFreeSizeDisk().Item2 >= 1000)
+        {
+            <p>Espacio Libre: @getFreeSizeDisk().Item2 Tb</p>
+        }
+        else if (getFreeSizeDisk().Item2 < 1000)
+        {
+            <p>Espacio Libre: @getFreeSizeDisk().Item2 Gb</p>
+        }
+        else
+        {
+            <p>Espacio Libre: @getFreeSizeDisk().Item2 Mb</p>
+        }
+        
+    </div>
+    <div class="actions">
+        <button @onclick="lanzarQbit" hidden="@btnLanzarQbittorrent" class="btn primary">
+            ▶ Abrir QbitTorrent
+        </button>
+        
+        <button @onclick="cerrarQbit" hidden="@btnCerrarQbittorrent" class="btn danger">
+            ⛔ Cerrar
+        </button>
+    </div>
+</div>
+@code
+{
+    bool btnLanzarQbittorrent = false;
+    bool btnCerrarQbittorrent = false;
+    
+    protected override void OnInitialized()
+    {
+        checkProcessStart();
+
+        if (!FileCheck.checkFileExist())
+        {
+            Nav.NavigateTo("/ConfigStart");
+            
+        }
+    }
+
+    private void checkProcessStart()
+    {
+        if (Process.GetProcessesByName("qbittorrent").Length == 0)
+        {
+            btnLanzarQbittorrent = false;
+            btnCerrarQbittorrent = true;
+        }
+        else
+        {
+            btnCerrarQbittorrent = false;
+            btnLanzarQbittorrent = true;
+        }
+    }
+    
+    public async Task lanzarQbit()
+    {
+        Console.WriteLine("lanzarQbit");
+        RutasDTO rutas = await QbitTorrent.leerFichero();
+        
+        if (rutas != null && !string.IsNullOrEmpty(rutas.QbitTorrentRuta) && File.Exists(rutas.QbitTorrentRuta))
+        {
+            Process.Start(rutas.QbitTorrentRuta);
+            checkProcessStart();
+        }
+    }
+
+    public void cerrarQbit()
+    {
+        Process[] proceso = Process.GetProcessesByName("qbittorrent");
+
+        foreach (Process process in proceso)
+        {
+            process.Kill();
+            process.WaitForExit();
+        }
+
+        checkProcessStart();
+    }
+
+    public (double,double) getFreeSizeDisk()
+    {
+        DriveInfo disk = new DriveInfo("D:\\");
+        double totalGB = 0;
+        double freeGB = 0;
+        if (disk.IsReady)
+        {
+            long spaceTotal = disk.TotalSize;
+            long spaceFree = disk.AvailableFreeSpace;
+
+            totalGB = disk.TotalSize / (1024.0 * 1024 * 1024);            
+            freeGB = spaceFree / (1024 * 1024  * 1024);
+        }
+        return  (totalGB,freeGB);
+    }
+}

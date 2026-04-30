@@ -1,0 +1,170 @@
+﻿@page "/SubitTorrent"
+@using System.Diagnostics
+@using System.Text.Json
+@using QbiTools.Components.DTO
+@inject FileCheck FileCheck
+@inject QbitTorrent QbitTorrent
+@inject EndpointQbit EndpointQbitTorrent
+
+@rendermode InteractiveServer
+@using QbiTools.Components.DTO
+<h3>Subir Torrent</h3>
+<!-- UPLOAD -->
+<div hidden="@showBtnUpload" class="card">
+
+    <h4>⬆ Subir Torrent</h4>
+
+    <InputFile OnChange="HandleFileSelected" class="file-input" />
+
+    @if (!string.IsNullOrEmpty(feedbackMessage))
+    {
+        <div class="feedback">
+            @feedbackMessage
+        </div>
+    }
+    
+    <h4>Seleccione donde quiere guardarlo</h4>
+    <div class="checkbox-group">
+        <label><InputCheckbox @bind-Value="peliculas" /> Películas</label>
+        <label><InputCheckbox @bind-Value="documentales" /> Documentales</label>
+        <label><InputCheckbox @bind-Value="series" /> Series</label>
+        <label><InputCheckbox @bind-Value="anime" /> Anime</label>
+        <label><InputCheckbox @bind-Value="peliculasAnime" /> Películas Anime</label>
+        <label><InputCheckbox @bind-Value="rutaPorDefecto" /> Ruta por defecto</label>
+        
+    </div>
+
+    <button @onclick="subirTorrent" class="btn main">
+        Subir Torrent
+    </button>
+</div>
+
+<div hidden="@showBtnUploadMagnet" class="card">
+
+    <h4>⬆ Subir Magnet</h4>
+    <input type="text" @bind="magnet" placeholder="Magnet">
+    <div class="">
+        @feedbackMessageMagn
+    </div>
+    
+    <h4>Seleccione donde quiere guardarlo</h4>
+    <div class="checkbox-group">
+        <label><InputCheckbox @bind-Value="magnePeliculas" /> Películas</label>
+        <label><InputCheckbox @bind-Value="magneDocumentales" /> Documentales</label>
+        <label><InputCheckbox @bind-Value="magneSeries" /> Series</label>
+        <label><InputCheckbox @bind-Value="magneAnime" /> Anime</label>
+        <label><InputCheckbox @bind-Value="magnePeliculasAnime" /> Películas Anime</label>
+        <label><InputCheckbox @bind-Value="magneRutaPorDefecto" /> Ruta por defecto</label>
+    </div>
+
+    <button @onclick="subirMagnet" class="btn main">
+        Subir Torrent Vía Magnet
+    </button>
+</div>
+@code {
+    private String opcionMarcada;
+
+    private RutasDTO rutas;
+
+    private String magnet;
+
+
+    private bool peliculas;
+    private bool documentales;
+    private bool series;
+    private bool anime;
+    private bool peliculasAnime;
+    private bool rutaPorDefecto;
+    
+    
+    private bool magnePeliculas;
+    private bool magneDocumentales;
+    private bool magneSeries;
+    private bool magneAnime;
+    private bool magnePeliculasAnime;
+    private bool magneRutaPorDefecto;
+
+    bool showBtnUpload = false;
+    bool showBtnUploadMagnet = false;
+
+    private string feedbackMessage = "";
+    private string feedbackMessageMagn = "";
+
+    private IBrowserFile selectedFile;
+
+    string opcionSeleccionada;
+    
+    private void HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+    }
+
+    private async Task subirTorrent()
+    {
+        RutasDTO rutas = await QbitTorrent.leerFichero();
+        
+        var resultados = new List<string>();
+
+
+        var opciones = new List<(bool condicion, string ruta)>
+        {
+            (peliculas, rutas.PeliculasRuta),
+            (documentales, rutas.DocumentalesRuta),
+            (series, rutas.SeriesRuta),
+            (peliculasAnime, rutas.PeliculasAnimeRuta),
+            (anime, rutas.AnimeRuta),
+            (rutaPorDefecto, rutas.rutaPorDefecto)
+        };
+
+        using var originalStream = selectedFile.OpenReadStream();
+        using var memoryStream = new MemoryStream();
+
+        await originalStream.CopyToAsync(memoryStream);
+
+        foreach (var (condicion, ruta) in opciones)
+        {
+            if (condicion)
+            {
+                memoryStream.Position = 0;
+
+                var result = await EndpointQbitTorrent.UploadTorrent(memoryStream, selectedFile.Name, ruta);
+
+                resultados.Add(result
+                    ? $"✔ OK en {ruta}"
+                    : $"❌ ERROR en {ruta}");
+            }
+        }
+        feedbackMessage = string.Join("\n", resultados);
+    }
+
+    private async Task subirMagnet()
+    {
+   
+        RutasDTO rutas = await QbitTorrent.leerFichero();
+
+        var resultados = new List<string>();
+
+        var opciones = new List<(bool condicion, string ruta)>
+        {
+            (magnePeliculas, rutas.PeliculasRuta),
+            (magneDocumentales, rutas.DocumentalesRuta),
+            (magneSeries, rutas.SeriesRuta),
+            (magnePeliculasAnime, rutas.PeliculasAnimeRuta),
+            (magneAnime, rutas.AnimeRuta),
+            (magneRutaPorDefecto, rutas.rutaPorDefecto)
+        };
+
+        foreach (var (condicion, ruta) in opciones)
+        {
+            if (!condicion) continue;
+
+            var result = await EndpointQbitTorrent.UploadMagnet(magnet, ruta);
+
+            resultados.Add(result
+                ? $"✔ OK en {ruta}"
+                : $"❌ ERROR en {ruta}");
+        }
+
+        feedbackMessageMagn = string.Join("\n", resultados);
+    }
+}

@@ -1,0 +1,106 @@
+﻿@page "/InfoDescarga"
+
+@inject EndpointQbit endpointQbit
+
+@using QbiTools.Components.DTO
+
+
+@rendermode InteractiveServer
+
+<div class="torrent-container">
+    <h3>📥 Descargas</h3>
+
+    @if (torrents == null)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Cargando torrents...</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var torrent in torrents)
+        {
+            <div class="torrent-row">
+
+                <div class="torrent-main">
+                    <div class="torrent-header">
+                        <span class="torrent-name">@torrent.nombre</span>
+                        <span class="torrent-percent">@torrent.EstadoComoPorcentaje</span>
+                    </div>
+
+                <div class="torrent-stats">
+                    <span>⬇ @torrent.VelocidadBajadaEnMB</span>
+                    <span>🌱 @torrent.semillas</span>
+                    <span>💾 @torrent.TamañoTorrentEnGB</span>
+                    <span>⏱ @torrent.TiempoEstimadoEnHoras</span>
+                </div>
+                    <div class="progress-bar">
+                        <div class="progress" style="width:@torrent.EstadoComoPorcentaje"></div>
+                    </div>
+                </div>
+
+                <button @onclick="() => eliminarTorrent(torrent.hash)" class="btn-delete small">
+                    ✖
+                </button>
+                
+                <button @onclick="() => pausarTorrent(torrent.hash)" class="btn-delete small">
+                    ⏸
+                </button>
+
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private List<DTOQbitorrent> torrents;
+    
+    private System.Threading.Timer _timer;
+    
+    protected override async Task OnInitializedAsync()
+    {
+        
+        torrents =  await endpointQbit.ObtenerTorrents();
+        
+        _timer = new System.Threading.Timer(async _ =>
+        {
+            torrents = await endpointQbit.ObtenerTorrents();
+            await InvokeAsync(StateHasChanged);
+        }, null, 5000, 5000);
+    }
+
+    public async  Task eliminarTorrent(String hash)
+    {
+        try
+        {
+            await endpointQbit.borrarTorrent(hash);
+            torrents = await endpointQbit.ObtenerTorrents();
+            StateHasChanged(); 
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error al eliminar el torrent: " + ex.Message);
+        }
+    }
+    
+    public async Task pausarTorrent(string hash)
+    {
+        try
+        {
+            await endpointQbit.pausarTorrent(hash);
+            torrents = await endpointQbit.ObtenerTorrents();
+            StateHasChanged(); 
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error al pausar el torrent: " + ex.ToString());
+        }
+    }
+    
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+}

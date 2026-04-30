@@ -1,0 +1,53 @@
+﻿@rendermode InteractiveServer
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">QbiTools</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler"/>
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+        
+        <div class="nav-item px-3 infoList">
+            <NavLink class="nav-link" href="SubitTorrent">
+                <span class="bi bi-cloud-upload-fill fs-4" aria-hidden="true" ></span> Subir Torrent
+            </NavLink>
+        </div>
+        
+        <div class="nav-item px-3 infoList">
+            <NavLink class="nav-link" href="" @onclick="() => isExpandSubmenu = !isExpandSubmenu">
+                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Info Descargas
+            </NavLink>
+            @if (isExpandSubmenu)
+            {
+                <NavLink class="nav-link" href="InfoDescarga">
+                    <i class="bi bi-cloud-check-fill"></i>
+                    Descargas
+                </NavLink>
+
+                <NavLink class="nav-link" href="DescargasPausadas">
+                    <i class="bi bi-pause-circle-fill"></i>
+                    Pausadas
+                </NavLink>
+
+                <NavLink class="nav-link" href="DescargasCompletado">
+                    <i class="bi bi-cloud-download-fill"></i>
+                    Completadas
+                </NavLink>
+            }
+            
+        </div>
+    </nav>
+</div>
+@code {
+
+    bool isExpandSubmenu = false;
+
+}

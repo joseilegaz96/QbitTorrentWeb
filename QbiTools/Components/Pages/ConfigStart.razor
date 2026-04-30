@@ -1,0 +1,85 @@
+﻿@page "/ConfigStart"
+@using QbiTools.Components.DTO
+@using QbiTools.Components.Layout
+
+@inject FileCheck FileCheck
+@inject QbitTorrent QbitTorrent
+@inject NavigationManager Nav
+
+@rendermode InteractiveServer
+
+@layout EmptyLayaout
+<br/>
+<h3>Página de Configuracíon</h3>
+<div hidden="@configFirstStart" class="card">
+    <h4>⚙️ Configuración inicialas</h4>
+
+    <div class="input-group">
+        <label>Dirección Ip</label>
+        <input type="text" @bind="direccionIp" placeholder="127.0.0.1" required="required">
+        <label>Puerto</label>
+        <input type="number" @bind="puerto" placeholder="8080" required="required">
+        <label>Usuario</label>
+        <input type="text" @bind="usuario" placeholder="usuario" required="required">
+        <label>Contraseña</label>
+        <input type="password" @bind="contrasenya" placeholder="Contraseña" required="required">
+        <label>Ruta del .exe de QbitTorrent</label>
+        <input type="text" @bind="rutaPrograma" placeholder="Ruta del exe" required="required">
+        <label>Ruta donde guardar el Anime</label>
+        <input type="text" @bind="rutaAnime" placeholder="Anime">
+        <label>Ruta donde guardar las Series</label>
+        <input type="text" @bind="rutaSeries" placeholder="Series">
+        <label>Ruta donde guardar los Documentales</label>
+        <input type="text" @bind="rutaDocumentales" placeholder="Documentales">
+        <label>Ruta donde guardar las Películas</label>
+        <input type="text" @bind="rutaPeliculas" placeholder="Películas">
+        <label>Ruta donde guardar las Películas Anime</label>
+        <input type="text" @bind="rutaPeliculasAnime" placeholder="Películas Anime">
+        <input type="text" @bind="rutaPorDefecto" placeholder="Ruta por defecto" disabled="disabled">
+    </div>
+
+    <button @onclick="guardarRuta" class="btn success">
+        💾 Guardar configuración
+    </button>
+</div>
+@code {
+    
+    bool configFirstStart = false;
+
+    private string direccionIp;
+    private int  puerto;
+    private string usuario;
+    private string contrasenya;
+
+    private string rutaPrograma;
+    private string rutaAnime;
+    private string rutaDocumentales;
+    private string rutaSeries;
+    private string rutaPeliculas;
+    private string rutaPeliculasAnime;
+    private string rutaPorDefecto = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads";
+    
+    public async Task guardarRuta()
+    {
+        
+        var rutasDTO = new RutasDTO
+        {
+            QbitTorrentRuta = rutaPrograma,
+            AnimeRuta = rutaAnime,
+            SeriesRuta = rutaSeries,
+            DocumentalesRuta = rutaDocumentales,
+            PeliculasRuta = rutaPeliculas,
+            PeliculasAnimeRuta = rutaPeliculasAnime,
+            rutaPorDefecto =  rutaPorDefecto,
+            direccionIp = direccionIp,
+            puerto = puerto,
+            usuario = usuario,
+            contrasenya = contrasenya
+
+        };
+
+        QbitTorrent.guardarRutaArchivo(rutasDTO);
+        Nav.NavigateTo("/");
+    }
+    
+}
